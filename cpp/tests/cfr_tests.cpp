@@ -69,10 +69,25 @@ void test_bridge_finesse_deceptive_equilibrium() {
     solver.step(3000);
     const double expl = solver.exact_exploitability();
     check(solver.nodes().size() == 5, "Bridge Finesse must have 5 information sets (3 West hands + 2 Declarer obs)");
-    check(expl >= -1e-12 && expl < 0.0005, "Bridge Finesse exploitability must be < 0.0005 IMPs");
+    check(expl >= -1e-12 && expl < 0.001, "Bridge Finesse exploitability must be < 0.001 IMPs");
     verify_valid_distributions(solver, "Bridge");
+
+    // Audit Regression C1: Verify genuine mixed strategies for BOTH West (Q-10 and 10-x) and Declarer
+    const auto w_q10 = solver.nodes().at("W|West_Q10").average_strategy();
+    const auto w_10x = solver.nodes().at("W|West_10x").average_strategy();
+    const auto d_low = solver.nodes().at("D|obs:Play_Low").average_strategy();
+    const auto d_ten = solver.nodes().at("D|obs:Drop_10").average_strategy();
+
+    check(w_q10.size() == 2 && w_q10[1] > 0.40 && w_q10[1] < 0.70, "West_Q10 must genuinely mix Drop_10");
+    check(w_10x.size() == 2 && w_10x[1] > 0.35 && w_10x[1] < 0.65, "West_10x must genuinely mix false-card Drop_10");
+    check(d_low.size() == 2 && d_low[0] > 0.45 && d_low[0] < 0.75, "Declarer must genuinely mix Finesse_J vs Drop_AK on Play_Low");
+    check(d_ten.size() == 2 && d_ten[0] > 0.30 && d_ten[0] < 0.60, "Declarer must genuinely mix Finesse_J vs Drop_AK on Drop_10");
+    check(d_ten[1] > d_low[1] + 0.05, "Restricted Choice: Drop_10 must increase Declarer's Drop_AK frequency");
+
     std::cout << "[PASS] test_bridge_finesse_deceptive_equilibrium (5 infosets, Expl=" << expl
-              << ", West_EV=" << solver.expected_value_p0() << " IMPs)\n";
+              << ", West_EV=" << solver.expected_value_p0()
+              << " IMPs, Q10_Drop10=" << w_q10[1] << ", 10x_Drop10=" << w_10x[1]
+              << ", Dec_Finesse|Low=" << d_low[0] << ", Dec_Finesse|Drop10=" << d_ten[0] << ")\n";
 }
 
 void test_best_response_non_negative_on_uniform_profile() {

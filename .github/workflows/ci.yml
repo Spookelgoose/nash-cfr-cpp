@@ -18,6 +18,10 @@ jobs:
           g++ -O3 -std=c++20 -Wall -Wextra -Werror -Icpp/include cpp/src/export_nash.cpp -o build/export_nash
       - name: Run Exact Nash Exploitability Tests
         run: ./build/cfr_tests
+      - name: Run Export & Parse-Verify Nash Data with Node
+        run: |
+          ./build/export_nash /tmp/nash_data.js
+          node -e "const fs=require('fs'), vm=require('vm'); const ctx={window:{}}; vm.runInNewContext(fs.readFileSync('/tmp/nash_data.js','utf8'), ctx); const d=ctx.window.NASH_CFR_DATA; if (!d || d.benchmarks.length !== 6 || Object.keys(d.strategies.leduc).length !== 288 || Object.keys(d.strategies.kuhn).length !== 12 || Object.keys(d.strategies.bridge).length !== 5) { console.error('Invalid nash_data.js structure'); process.exit(1); } console.log('Verified nash_data.js:', d.benchmarks.length, 'benchmarks, 305 total infosets');"
       - name: Verify Zero External URLs in GitHub Pages Arena
         run: |
           python3 -c "import re, pathlib; s=pathlib.Path('docs/index.html').read_text(); assert not re.search(r'(?:src|href)\s*=\s*[\"\']https?://', s, re.I); print('Zero external URLs verified.')"

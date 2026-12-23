@@ -388,7 +388,7 @@ private:
         if (p == br_player) {
             const std::string key = game_.info_set_key(st, p);
             auto qit = q_sums.find(key);
-            if (qit != q_sums.end() && depth == target_depth) {
+            if (qit != q_sums.end()) {
                 for (size_t a = 0; a < qit->second.size(); ++a) {
                     qit->second[a] += opp_and_chance_reach * eval_br_policy(game_.apply_action(st, static_cast<int>(a)), br_player, br_policy);
                 }
