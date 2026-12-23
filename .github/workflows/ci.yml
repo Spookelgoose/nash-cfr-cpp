@@ -1,0 +1,23 @@
+name: C++20 NashCFR CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++20 CFR+ Test Suite & Solver (-O3 -Werror)
+        run: |
+          mkdir -p build
+          g++ -O3 -std=c++20 -Wall -Wextra -Werror -Icpp/include cpp/tests/cfr_tests.cpp -o build/cfr_tests
+          g++ -O3 -std=c++20 -Wall -Wextra -Werror -Icpp/include cpp/src/export_nash.cpp -o build/export_nash
+      - name: Run Exact Nash Exploitability Tests
+        run: ./build/cfr_tests
+      - name: Verify Zero External URLs in GitHub Pages Arena
+        run: |
+          python3 -c "import re, pathlib; s=pathlib.Path('docs/index.html').read_text(); assert not re.search(r'(?:src|href)\s*=\s*[\"\']https?://', s, re.I); print('Zero external URLs verified.')"

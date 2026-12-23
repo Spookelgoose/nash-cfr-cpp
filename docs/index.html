@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NashCFR — C++20 CFR+ Exact Nash Equilibrium Solver &amp; Playable Arena</title>
+  <style>
+    :root {
+      --bg: #0a0f1a; --surface: #121a2b; --surface-2: #192338; --border: #263552;
+      --text: #e8eef9; --muted: #98a9c6; --accent: #38bdf8; --accent-2: #a855f7;
+      --good: #22c55e; --bad: #ef4444; --warn: #f59e0b;
+      --radius: 12px; --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    [data-theme="light"] {
+      --bg: #f3f6fb; --surface: #ffffff; --surface-2: #eef3fa; --border: #d4deed;
+      --text: #0f172a; --muted: #475569; --accent: #1d4ed8; --accent-2: #7e22ce;
+      --good: #15803d; --bad: #b91c1c; --warn: #b45309;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.5; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 40; }
+    .topbar-inner { max-width: 1180px; margin: 0 auto; padding: 13px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .mark { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, #2563eb, #a855f7); color: #fff; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; font-family: var(--mono); }
+    .brand h1 { margin: 0; font-size: 1.12rem; }
+    .brand p { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .btn-good { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .btn-warn { background: #d97706; border-color: #d97706; color: #fff; }
+    .btn-bad { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #0b101b; }
+    [data-theme="light"] .tab-btn.active { color: #fff; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 18px 18px 44px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .two-col > *, .three-col > * { min-width: 0; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
+    .kpi-card { margin-bottom: 0; padding: 14px 16px; }
+    .kpi-lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .kpi-val { font-family: var(--mono); font-size: 1.24rem; font-weight: 800; margin-top: 4px; }
+    .muted { color: var(--muted); } .small { font-size: 0.85rem; }
+    .pos { color: var(--good); } .neg { color: var(--bad); }
+    .hidden { display: none !important; }
+    .felt { background: radial-gradient(circle at 50% 35%, #163d2d, #0d261c); border: 2px solid #2b6e52; border-radius: 14px; padding: 20px; color: #ecfdf5; }
+    [data-theme="light"] .felt { background: radial-gradient(circle at 50% 35%, #1b4d38, #113224); }
+    .card-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; margin: 12px 0; }
+    .playing-card { width: 68px; height: 96px; border-radius: 10px; background: #fff; color: #0f172a; border: 2px solid #cbd5e1; display: flex; flex-direction: column; justify-content: space-between; padding: 7px 9px; font-family: var(--mono); font-weight: 800; font-size: 1.25rem; box-shadow: 0 6px 14px rgba(0,0,0,0.28); }
+    .playing-card.red { color: #dc2626; }
+    .playing-card.back { background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 6px, #1e3a8a 6px, #1e3a8a 12px); color: #bfdbfe; align-items: center; justify-content: center; font-size: 1.1rem; }
+    .pot-pill { display: inline-flex; padding: 5px 12px; border-radius: 999px; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.22); font-family: var(--mono); font-weight: 700; font-size: 0.9rem; }
+    .action-bar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 14px; }
+    .log-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-family: var(--mono); font-size: 0.82rem; max-height: 220px; overflow-y: auto; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 7px 9px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; }
+    .num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+    .pill { display: inline-flex; padding: 2px 8px; border-radius: 999px; font-family: var(--mono); font-size: 0.72rem; font-weight: 700; }
+    .pill-good { background: rgba(34, 197, 94, 0.18); color: var(--good); }
+    .pill-info { background: rgba(56, 189, 248, 0.18); color: var(--accent); }
+    .pill-warn { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
+    .svg-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .svg-box svg { width: 100%; height: auto; display: block; }
+    .bar-bg { width: 100%; height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; display: flex; border: 1px solid var(--border); }
+    input[type="text"], select { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 0.86rem; }
+    .callout { border-left: 3px solid var(--accent); background: rgba(56, 189, 248, 0.10); padding: 12px 14px; border-radius: 0 9px 9px 0; font-size: 0.88rem; margin-top: 10px; }
+    @media (max-width: 860px) {
+      .topbar { position: static; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col, .three-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">CF</div>
+        <div>
+          <h1>NashCFR v1.0 — C++20 CFR+ Exact Nash Equilibrium Arena</h1>
+          <p>Zero-Backend Playable GTO AI &bull; Solved by C++20 <code>-O3</code> (20.5M nodes/s, Leduc Expl = 0.000014)</p>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="btn tab-btn active" data-tab="play" type="button">Play vs. Nash AI</button>
+        <button class="btn tab-btn" data-tab="explorer" type="button">CFR+ Explorer</button>
+        <button class="btn tab-btn" data-tab="theory" type="button">SIG &amp; Bridge Math</button>
+        <button id="btn-theme" class="btn" type="button">Light Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="kpi-grid">
+      <article class="card kpi-card"><div class="kpi-lbl">Leduc Hold'em (288 InfoSets)</div><div class="kpi-val pos">0.000014 Expl</div><div class="small muted">1,059&times; lower than Vanilla CFR</div></article>
+      <article class="card kpi-card"><div class="kpi-lbl">Kuhn Poker Nash Value</div><div class="kpi-val">-0.055556</div><div class="small muted">Exact -1/18 (Expl 0.000039)</div></article>
+      <article class="card kpi-card"><div class="kpi-lbl">Bridge Finesse Signaling</div><div class="kpi-val pos">0.000024 IMP</div><div class="small muted">Exact mixed deception eq.</div></article>
+      <article class="card kpi-card"><div class="kpi-lbl">C++20 -O3 Throughput</div><div class="kpi-val">20.53M/s</div><div class="small muted">Zero-dependency C++20 solver</div></article>
+    </div>
+
+    <!-- TAB 1: PLAY VS NASH AI -->
+    <section id="tab-play">
+      <div class="two-col">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+            <div>
+              <h2 style="margin:0; font-size:1.05rem;">Live Table vs. C++20 Nash Equilibrium AI</h2>
+              <span class="muted small">AI samples directly from the exact C++20 CFR+ strategy table.</span>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <select id="sel-game" aria-label="Select Game">
+                <option value="leduc" selected>Leduc Hold'em (288 InfoSets)</option>
+                <option value="kuhn">Kuhn Poker (12 InfoSets)</option>
+                <option value="bridge">Bridge Finesse Signaling (5 InfoSets)</option>
+              </select>
+              <button id="btn-deal" class="btn btn-primary" type="button">New Hand</button>
+            </div>
+          </div>
+
+          <div class="felt">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <span class="pot-pill" id="lbl-pot">Pot: 2 chips</span>
+              <span class="pot-pill" id="lbl-session">You: +0.0 | Hands: 0</span>
+            </div>
+            <div style="text-align:center; margin-top:12px; font-size:0.82rem; opacity:0.88;">NASH AI (OPPONENT)</div>
+            <div class="card-row" id="row-ai"></div>
+            <div style="text-align:center; font-size:0.8rem; opacity:0.82;" id="lbl-board-title">PUBLIC BOARD</div>
+            <div class="card-row" id="row-board"></div>
+            <div style="text-align:center; font-size:0.82rem; opacity:0.88;">YOUR HAND</div>
+            <div class="card-row" id="row-hero"></div>
+            <div id="lbl-prompt" style="text-align:center; font-weight:700; margin-top:8px;"></div>
+            <div class="action-bar" id="action-bar"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-top:0; font-size:1.05rem;">GTO Coach &amp; Hand Audit Trail</h2>
+          <p class="muted small">Compare your decisions against the exact C++20 Nash mixed-strategy distribution at every information set you visit.</p>
+          <div id="gto-coach-box" class="callout" style="margin-top:0; margin-bottom:12px;">
+            Play a decision on the left to inspect exact Nash GTO frequencies!
+          </div>
+          <div class="log-box" id="hand-log">Ready — click an action to play against the exact Nash AI.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CONVERGENCE & STRATEGY EXPLORER -->
+    <section id="tab-explorer" class="hidden">
+      <div class="card">
+        <h2 style="margin-top:0;">Vanilla CFR vs. C++20 CFR+ Exact Best-Response Exploitability</h2>
+        <p class="muted small">Measured via exact bottom-up Best-Response DP on perfect-recall game trees (<code>Expl = 0.5 &times; (BR_0 + BR_1)</code>; 0.0 = unexploitable Nash Equilibrium). Per-iteration regret flooring + linear <code>t</code>-weighted averaging delivers <strong>107&times;–1,059&times;</strong> lower exploitability at equal iteration counts.</p>
+        <div class="two-col" style="margin-bottom:14px;">
+          <div class="svg-box"><svg id="svg-conv-leduc" viewBox="0 0 500 245" role="img" aria-label="Leduc Hold'em CFR vs CFR+ Convergence"></svg></div>
+          <div class="svg-box"><svg id="svg-conv-kuhn" viewBox="0 0 500 245" role="img" aria-label="Kuhn Poker and Bridge CFR vs CFR+ Convergence"></svg></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Game</th><th>Algorithm</th><th class="num">Iters</th><th class="num">InfoSets</th>
+                <th class="num">P0 Nash EV</th><th class="num">Exact Exploitability</th><th class="num">Wall Time</th><th class="num">Throughput</th>
+              </tr>
+            </thead>
+            <tbody id="tb-bench"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+          <h2 style="margin:0;">Solved Nash Strategy Heatmap (All 305 Exact Information Sets)</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="sel-exp-game" aria-label="Filter Strategy Game">
+              <option value="leduc" selected>Leduc Hold'em (288)</option>
+              <option value="kuhn">Kuhn Poker (12)</option>
+              <option value="bridge">Bridge Finesse (5)</option>
+            </select>
+            <input id="inp-filter" type="text" placeholder="Filter key (e.g. K|, /Q:, W|)" />
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:380px; overflow-y:auto;">
+          <table>
+            <thead><tr><th>Information Set Key</th><th>Nash Mixed-Strategy Probabilities</th><th style="width:180px;">Mix Visual</th></tr></thead>
+            <tbody id="tb-strats"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SIG & BRIDGE THEORY -->
+    <section id="tab-theory" class="hidden">
+      <div class="card">
+        <h2 style="margin-top:0;">Why Game Theory &amp; CFR+ Matter for Quant Trading (SIG Interview Notes)</h2>
+        <div class="three-col">
+          <div class="callout" style="margin-top:0;">
+            <strong>1. Regret Matching+ (Tammelin 2014)</strong><br/>
+            Instead of letting deeply negative regrets linger forever (`R_t = R_{t-1} + r_t`), <strong>CFR+</strong> floors cumulative counterfactual regret at zero <em>once per full iteration across every deal in the information set</em> (`R^+ = max(0, R^+ + r)`), pairs alternating player updates, and weights average strategies linearly by `t`. Result on Leduc: <strong>1,059&times; lower exploitability</strong>!
+          </div>
+          <div class="callout" style="margin-top:0;">
+            <strong>2. Kuhn Poker Exact `-1/18` Bluff Ratio</strong><br/>
+            With a Jack (`J`), Player 0 bluffs at frequency `&alpha; &in; [0, 1/3]`, bets King (`K`) at `3&alpha;` (preserving an exact <strong>1:3 bluff-to-value ratio</strong> so Player 1's Queen is indifferent between calling and folding!), and checks Queen (`Q`). That exact indifference math is identical to pricing an option spread against informed order flow!
+          </div>
+          <div class="callout" style="margin-top:0;">
+            <strong>3. Bridge Deceptive Signaling Equilibrium</strong><br/>
+            In our custom <strong>Bridge Finesse</strong> subgame, West cannot always false-card with `Qx` (or Declarer adapts and drops the Queen 100%) and cannot always play honestly (or Declarer finesses cleanly). CFR+ solves the exact mixed false-card frequency making Declarer's Bayesian posterior indifferent between <code>Finesse_J</code>, <code>Drop_AK</code>, and <code>Endplay</code>!
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="nash_data.js"></script>
+  <script>
+    (() => {
+      "use strict";
+      const DATA = window.NASH_CFR_DATA || { benchmarks: [], strategies: { kuhn: {}, leduc: {}, bridge: {} } };
+      const ns = "http://www.w3.org/2000/svg";
+
+      // ---------- Tab & Theme Navigation ----------
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const t = btn.dataset.tab;
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          ["play", "explorer", "theory"].forEach((id) => {
+            document.getElementById("tab-" + id).classList.toggle("hidden", id !== t);
+          });
+          if (t === "explorer") drawConvergenceCharts();
+        });
+      });
+
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme") || "dark";
+        const nxt = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", nxt);
+        document.getElementById("btn-theme").textContent = nxt === "dark" ? "Light Mode" : "Dark Mode";
+        drawConvergenceCharts();
+      });
+
+      // ---------- Helper: Sample from Nash Strategy Table ----------
+      function sampleAction(gameKey, infoKey, fallbackLabels) {
+        const entry = (DATA.strategies[gameKey] || {})[infoKey];
+        if (!entry) return { idx: 0, labels: fallbackLabels, probs: fallbackLabels.map(() => 1 / fallbackLabels.length) };
+        const r = Math.random();
+        let acc = 0;
+        let pick = entry.p.length - 1;
+        for (let i = 0; i < entry.p.length; i++) {
+          acc += entry.p[i];
+          if (r <= acc) { pick = i; break; }
+        }
+        return { idx: pick, labels: entry.a, probs: entry.p };
+      }
+
+      function formatGtoCoach(title, infoKey, entry, chosenLabel, actor = "you") {
+        if (!entry) return `<strong>${title}</strong> (${infoKey}): No table entry.`;
+        const parts = entry.a.map((lbl, i) => {
+          const pct = (entry.p[i] * 100).toFixed(1) + "%";
+          return lbl === chosenLabel ? `<strong>${lbl}: ${pct} &larr; ${actor}</strong>` : `${lbl}: ${pct}`;
+        });
+        return `<strong>${title}</strong> <code>${infoKey}</code><br/>Exact C++20 Nash Mix: ${parts.join(" &bull; ")}`;
+      }
+
+      // ---------- Interactive Game State (Kuhn, Leduc, Bridge) ----------
+      let sessionNet = 0.0;
+      let handsPlayed = 0;
+      let st = null;
+      const logLines = [];
+
+      function pushLog(msg) {
+        logLines.unshift(msg);
+        if (logLines.length > 40) logLines.pop();
+        document.getElementById("hand-log").innerHTML = logLines.join("<br/>");
+      }
+
+      function makeCardHtml(rank, suit, hidden = false) {
+        if (hidden) return `<div class="playing-card back">?</div>`;
+        const isRed = suit === "&hearts;" || suit === "&diams;";
+        return `<div class="playing-card ${isRed ? "red" : ""}"><span>${rank}</span><span style="text-align:right;font-size:1.4rem;">${suit}</span></div>`;
+      }
+
+      function dealNewHand() {
+        const g = document.getElementById("sel-game").value;
+        if (g === "kuhn") {
+          const deck = [0, 1, 2].sort(() => Math.random() - 0.5);
+          const heroSeat = handsPlayed % 2; // alternate seats so player plays both P0 and P1!
+          st = { game: "kuhn", cards: [deck[0], deck[1]], heroSeat, history: "", over: false, pot: 2, resultMsg: "" };
+          pushLog(`--- New Kuhn Hand (You are Player ${heroSeat + 1}) ---`);
+        } else if (g === "leduc") {
+          const deck = [0, 0, 1, 1, 2, 2].sort(() => Math.random() - 0.5);
+          const heroSeat = handsPlayed % 2;
+          st = {
+            game: "leduc", cards: [deck[0], deck[1]], boardCard: deck[2], boardShown: false,
+            heroSeat, round: 0, contrib: [1, 1], toAct: 0, betsInRound: 0, roundChecked: false,
+            history: "", over: false, folded: false, foldWinner: -1, resultMsg: "",
+          };
+          pushLog(`--- New Leduc Hand (You are Player ${heroSeat + 1}) ---`);
+        } else {
+          // Bridge Finesse: User plays Declarer (P1), Nash AI plays West Defender (P0)
+          const r = Math.random();
+          const westHand = r < 0.30 ? 0 : (r < 0.68 ? 1 : 2);
+          const labels = ["West_Qx", "West_Qxx", "West_xx(East_Q)"];
+          const wKey = "W|" + labels[westHand];
+          const aiPick = sampleAction("bridge", wKey, ["Play_Low", "False_Card"]);
+          st = {
+            game: "bridge", westHand, westHandLabel: labels[westHand], westCard: aiPick.idx,
+            westCardLabel: aiPick.idx === 0 ? "Play_Low" : "False_Card",
+            westInfoKey: wKey, over: false, resultMsg: "",
+          };
+          pushLog(`--- New Bridge Endgame: You lead low toward A-K-J-x; West plays <strong>${st.westCardLabel}</strong> ---`);
+        }
+        stepAiIfNeeded();
+        renderTable();
+      }
+
+      function rChar(r) { return ["J", "Q", "K"][r]; }
+
+      function kuhnTerminal(h) { return ["pp", "bb", "bp", "pbb", "pbp"].includes(h); }
+      function kuhnUtilP0(cards, h) {
+        if (h === "bp") return 1;
+        if (h === "pbp") return -1;
+        const pot = h === "pp" ? 1 : 2;
+        return cards[0] > cards[1] ? pot : -pot;
+      }
+
+      function leducLegal(s) {
+        if (s.betsInRound === 0) return ["Check", "Bet"];
+        if (s.betsInRound === 1) return ["Fold", "Call", "Raise"];
+        return ["Fold", "Call"];
+      }
+
+      function applyLeducAction(s, actIdx) {
+        const p = s.toAct, opp = 1 - p, betSz = s.round === 0 ? 2 : 4;
+        if (s.betsInRound === 0) {
+          if (actIdx === 0) {
+            s.history += "c";
+            if (s.roundChecked) advanceLeduc(s);
+            else { s.roundChecked = true; s.toAct = opp; }
+          } else {
+            s.history += "r"; s.contrib[p] += betSz; s.betsInRound = 1; s.roundChecked = false; s.toAct = opp;
+          }
+        } else {
+          if (actIdx === 0) { s.history += "f"; s.folded = true; s.foldWinner = opp; s.over = true; }
+          else if (actIdx === 1) { s.history += "c"; s.contrib[p] = s.contrib[opp]; advanceLeduc(s); }
+          else { s.history += "r"; s.contrib[p] = s.contrib[opp] + betSz; s.betsInRound = 2; s.toAct = opp; }
+        }
+      }
+
+      function advanceLeduc(s) {
+        if (s.round === 0) {
+          s.round = 1; s.boardShown = true; s.toAct = 0; s.betsInRound = 0; s.roundChecked = false;
+          s.history += "/" + rChar(s.boardCard) + ":";
+          pushLog(`Flop dealt: <strong>${rChar(s.boardCard)}</strong>`);
+        } else {
+          s.round = 2; s.over = true;
+        }
+      }
+
+      function leducUtilP0(s) {
+        if (s.folded) return s.foldWinner === 0 ? s.contrib[1] : -s.contrib[0];
+        const p0p = s.cards[0] === s.boardCard, p1p = s.cards[1] === s.boardCard;
+        let cmp = 0;
+        if (p0p !== p1p) cmp = p0p ? 1 : -1;
+        else if (s.cards[0] !== s.cards[1]) cmp = s.cards[0] > s.cards[1] ? 1 : -1;
+        return cmp === 0 ? 0 : (cmp > 0 ? s.contrib[1] : -s.contrib[0]);
+      }
+
+      function bridgeDecImp(wh, wc, dl) {
+        if (wh === 0) return wc === 0 ? [0.5, 2.2, 0.6][dl] : [-1.4, 2.8, 0.9][dl];
+        if (wh === 1) return wc === 0 ? [2.4, -2.2, 0.5][dl] : [2.0, -1.6, 0.3][dl];
+        return wc === 0 ? [-2.8, 1.8, -0.7][dl] : [-3.1, 1.5, -0.9][dl];
+      }
+
+      function finalizeHand() {
+        let heroDelta = 0;
+        if (st.game === "kuhn") {
+          const u0 = kuhnUtilP0(st.cards, st.history);
+          heroDelta = st.heroSeat === 0 ? u0 : -u0;
+          st.resultMsg = `Showdown/End: AI held ${rChar(st.cards[1 - st.heroSeat])}. You ${heroDelta >= 0 ? "won +" : "lost "}${heroDelta} chip(s).`;
+        } else if (st.game === "leduc") {
+          const u0 = leducUtilP0(st);
+          heroDelta = st.heroSeat === 0 ? u0 : -u0;
+          const aiCard = rChar(st.cards[1 - st.heroSeat]);
+          st.resultMsg = `${st.folded ? "Fold" : "Showdown"} (AI had ${aiCard}): You ${heroDelta >= 0 ? "won +" : "lost "}${heroDelta} chips.`;
+        }
+        sessionNet += heroDelta;
+        handsPlayed += 1;
+        pushLog(`<strong>${st.resultMsg}</strong>`);
+      }
+
+      function stepAiIfNeeded() {
+        if (!st || st.over || st.game === "bridge") return;
+        while (!st.over) {
+          if (st.game === "kuhn") {
+            const cur = st.history.length % 2;
+            if (cur === st.heroSeat) break;
+            const key = rChar(st.cards[cur]) + "|" + st.history;
+            const labels = (st.history === "" || st.history === "p") ? ["Check", "Bet"] : ["Fold", "Call"];
+            const pick = sampleAction("kuhn", key, labels);
+            st.history += pick.idx === 0 ? "p" : "b";
+            st.pot = (st.history.includes("b") ? 3 : 2) + (st.history.endsWith("bb") ? 1 : 0);
+            pushLog(`Nash AI chose <strong>${labels[pick.idx]}</strong>`);
+            if (kuhnTerminal(st.history)) { st.over = true; finalizeHand(); }
+          } else if (st.game === "leduc") {
+            if (st.toAct === st.heroSeat) break;
+            const key = rChar(st.cards[st.toAct]) + "|" + st.history;
+            const labels = leducLegal(st);
+            const pick = sampleAction("leduc", key, labels);
+            pushLog(`Nash AI chose <strong>${labels[pick.idx]}</strong>`);
+            applyLeducAction(st, pick.idx);
+            if (st.over) finalizeHand();
+          }
+        }
+      }
+
+      function handleHeroAction(actIdx) {
+        if (!st || st.over) return;
+        if (st.game === "kuhn") {
+          const key = rChar(st.cards[st.heroSeat]) + "|" + st.history;
+          const labels = (st.history === "" || st.history === "p") ? ["Check", "Bet"] : ["Fold", "Call"];
+          document.getElementById("gto-coach-box").innerHTML = formatGtoCoach("Your Kuhn Spot", key, DATA.strategies.kuhn[key], labels[actIdx]);
+          st.history += actIdx === 0 ? "p" : "b";
+          pushLog(`You chose <strong>${labels[actIdx]}</strong>`);
+          if (kuhnTerminal(st.history)) { st.over = true; finalizeHand(); }
+          else stepAiIfNeeded();
+        } else if (st.game === "leduc") {
+          const key = rChar(st.cards[st.heroSeat]) + "|" + st.history;
+          const labels = leducLegal(st);
+          document.getElementById("gto-coach-box").innerHTML = formatGtoCoach("Your Leduc Spot", key, DATA.strategies.leduc[key], labels[actIdx]);
+          pushLog(`You chose <strong>${labels[actIdx]}</strong>`);
+          applyLeducAction(st, actIdx);
+          if (st.over) finalizeHand();
+          else stepAiIfNeeded();
+        } else if (st.game === "bridge") {
+          const dLabels = ["Finesse_J", "Drop_AK", "Endplay"];
+          const dKey = "D|obs:" + st.westCardLabel;
+          const imp = bridgeDecImp(st.westHand, st.westCard, actIdx);
+          sessionNet += imp;
+          handsPlayed += 1;
+          st.over = true;
+          st.resultMsg = `West held ${st.westHandLabel} and played ${st.westCardLabel}. Your ${dLabels[actIdx]} scored ${imp >= 0 ? "+" : ""}${imp.toFixed(1)} IMPs!`;
+          document.getElementById("gto-coach-box").innerHTML =
+            formatGtoCoach("Declarer Optimal Nash Mix", dKey, DATA.strategies.bridge[dKey], dLabels[actIdx], "you") +
+            "<br/><br/>" +
+            formatGtoCoach("West Defender Deception Mix", st.westInfoKey, DATA.strategies.bridge[st.westInfoKey], st.westCardLabel, "AI");
+          pushLog(`<strong>${st.resultMsg}</strong>`);
+        }
+        renderTable();
+      }
+
+      function renderTable() {
+        if (!st) return;
+        const unit = st.game === "bridge" ? "IMPs" : "chips";
+        document.getElementById("lbl-session").textContent = `You: ${sessionNet >= 0 ? "+" : ""}${sessionNet.toFixed(1)} ${unit} | Hands: ${handsPlayed}`;
+        const rowAi = document.getElementById("row-ai");
+        const rowBoard = document.getElementById("row-board");
+        const rowHero = document.getElementById("row-hero");
+        const bar = document.getElementById("action-bar");
+        bar.innerHTML = "";
+
+        if (st.game === "kuhn") {
+          document.getElementById("lbl-pot").textContent = `History: "${st.history || "start"}"`;
+          document.getElementById("lbl-board-title").textContent = "KUHN POKER (3-CARD, 1-CHIP ANTE)";
+          rowAi.innerHTML = makeCardHtml(rChar(st.cards[1 - st.heroSeat]), "&spades;", !st.over);
+          rowBoard.innerHTML = `<span class="small muted">No public board in Kuhn Poker</span>`;
+          rowHero.innerHTML = makeCardHtml(rChar(st.cards[st.heroSeat]), "&hearts;", false);
+          if (!st.over) {
+            const labels = (st.history === "" || st.history === "p") ? ["Check", "Bet"] : ["Fold", "Call"];
+            document.getElementById("lbl-prompt").textContent = "Your Turn — Choose Action:";
+            labels.forEach((lbl, idx) => {
+              const b = document.createElement("button");
+              b.className = "btn " + (idx === 1 ? "btn-good" : "btn-warn");
+              b.textContent = lbl;
+              b.addEventListener("click", () => handleHeroAction(idx));
+              bar.appendChild(b);
+            });
+          } else {
+            document.getElementById("lbl-prompt").textContent = st.resultMsg;
+          }
+        } else if (st.game === "leduc") {
+          const pot = st.contrib[0] + st.contrib[1];
+          document.getElementById("lbl-pot").textContent = `Pot: ${pot} chips (You: ${st.contrib[st.heroSeat]}, AI: ${st.contrib[1 - st.heroSeat]})`;
+          document.getElementById("lbl-board-title").textContent = st.boardShown ? "PUBLIC FLOP CARD" : "PREFLOP (FLOP HIDDEN)";
+          rowAi.innerHTML = makeCardHtml(rChar(st.cards[1 - st.heroSeat]), "&spades;", !st.over);
+          rowBoard.innerHTML = st.boardShown ? makeCardHtml(rChar(st.boardCard), "&diams;", false) : makeCardHtml("?", "", true);
+          rowHero.innerHTML = makeCardHtml(rChar(st.cards[st.heroSeat]), "&hearts;", false);
+          if (!st.over) {
+            const labels = leducLegal(st);
+            document.getElementById("lbl-prompt").textContent = `Round ${st.round + 1} (${st.round === 0 ? "2" : "4"}-chip bet) — Your Turn:`;
+            labels.forEach((lbl, idx) => {
+              const b = document.createElement("button");
+              b.className = "btn " + (lbl === "Fold" ? "btn-bad" : (lbl === "Bet" || lbl === "Raise" ? "btn-good" : "btn-primary"));
+              b.textContent = lbl;
+              b.addEventListener("click", () => handleHeroAction(idx));
+              bar.appendChild(b);
+            });
+          } else {
+            document.getElementById("lbl-prompt").textContent = st.resultMsg;
+          }
+        } else {
+          document.getElementById("lbl-pot").textContent = `West Signal: ${st.westCardLabel}`;
+          document.getElementById("lbl-board-title").textContent = "BRIDGE ENDGAME — A-K-J-x vs. MISSING QUEEN";
+          rowAi.innerHTML = st.over
+            ? `<span class="pot-pill">West Hand: ${st.westHandLabel}</span>`
+            : `<span class="pot-pill">West Hidden: Qx / Qxx / xx (?)</span>`;
+          rowBoard.innerHTML = makeCardHtml("A", "&spades;") + makeCardHtml("K", "&spades;") + makeCardHtml("J", "&spades;");
+          rowHero.innerHTML = `<span class="small">West played <strong>${st.westCardLabel}</strong> on Trick 1</span>`;
+          if (!st.over) {
+            document.getElementById("lbl-prompt").textContent = "Choose Declarer Line on Trick 2:";
+            ["Finesse_J", "Drop_AK", "Endplay"].forEach((lbl, idx) => {
+              const b = document.createElement("button");
+              b.className = "btn " + (idx === 0 ? "btn-primary" : (idx === 1 ? "btn-good" : "btn-warn"));
+              b.textContent = lbl;
+              b.addEventListener("click", () => handleHeroAction(idx));
+              bar.appendChild(b);
+            });
+          } else {
+            document.getElementById("lbl-prompt").textContent = st.resultMsg;
+          }
+        }
+      }
+
+      document.getElementById("btn-deal").addEventListener("click", dealNewHand);
+      document.getElementById("sel-game").addEventListener("change", () => { sessionNet = 0; handsPlayed = 0; dealNewHand(); });
+
+      // ---------- Tab 2: Convergence Charts & Strategy Explorer ----------
+      function renderBenchmarksTable() {
+        const tb = document.getElementById("tb-bench");
+        tb.innerHTML = DATA.benchmarks.map((r) => {
+          const isPlus = r.algorithm === "CFR+";
+          return `<tr>
+            <td><strong>${r.game}</strong></td>
+            <td><span class="pill ${isPlus ? "pill-good" : "pill-warn"}">${r.algorithm}</span></td>
+            <td class="num">${r.iterations.toLocaleString()}</td>
+            <td class="num">${r.info_sets}</td>
+            <td class="num">${r.p0_ev.toFixed(6)}</td>
+            <td class="num ${isPlus ? "pos" : ""}"><strong>${r.exploitability.toFixed(6)}</strong></td>
+            <td class="num">${r.elapsed_ms.toFixed(1)} ms</td>
+            <td class="num">${(r.nodes_per_sec / 1e6).toFixed(2)}M/s</td>
+          </tr>`;
+        }).join("");
+      }
+
+      function drawLogCurve(svgId, title, vanRep, plusRep) {
+        const svg = document.getElementById(svgId);
+        if (!svg || !vanRep || !plusRep) return;
+        svg.textContent = "";
+        const isDark = document.documentElement.getAttribute("data-theme") !== "light";
+        const cInk = isDark ? "#e8eef9" : "#0f172a";
+        const cMuted = isDark ? "#98a9c6" : "#475569";
+        const cVan = isDark ? "#f59e0b" : "#b45309";
+        const cPlus = isDark ? "#22c55e" : "#15803d";
+        const add = (t, a, txt) => { const e = document.createElementNS(ns, t); Object.entries(a).forEach(([k,v])=>e.setAttribute(k,String(v))); if (txt!==undefined) e.textContent=txt; svg.appendChild(e); };
+
+        add("text", { x: 14, y: 18, fill: cInk, "font-size": 11.5, "font-weight": 700 }, title);
+        const padL = 64, padR = 20, padT = 34, padB = 34;
+        const W = 500 - padL - padR, H = 245 - padT - padB;
+
+        const allPts = [...vanRep.curve, ...plusRep.curve];
+        const minL = Math.log10(Math.max(1e-5, ...[Math.min(...allPts.map((p) => Math.max(1e-5, p.expl)))]));
+        const maxL = Math.log10(Math.max(0.2, ...allPts.map((p) => p.expl)));
+        const minX = Math.log10(10), maxX = Math.log10(Math.max(...allPts.map((p) => p.iter)));
+
+        const mapX = (it) => padL + ((Math.log10(it) - minX) / Math.max(1e-6, maxX - minX)) * W;
+        const mapY = (ex) => padT + H - ((Math.log10(Math.max(1e-5, ex)) - minL) / Math.max(1e-6, maxL - minL)) * H;
+
+        [-1, -2, -3, -4].forEach((pw) => {
+          if (pw >= minL && pw <= maxL) {
+            const y = mapY(Math.pow(10, pw));
+            add("line", { x1: padL, y1: y, x2: padL + W, y2: y, stroke: cMuted, opacity: 0.25, "stroke-dasharray": "3 3" });
+            add("text", { x: padL - 6, y: y + 3, fill: cMuted, "font-size": 9.5, "text-anchor": "end", "font-family": "monospace" }, `1e${pw}`);
+          }
+        });
+
+        const drawSeries = (rep, col) => {
+          const d = rep.curve.map((p, i) => `${i === 0 ? "M" : "L"}${mapX(p.iter).toFixed(1)},${mapY(p.expl).toFixed(1)}`).join(" ");
+          add("path", { d, fill: "none", stroke: col, "stroke-width": 2.4 });
+          rep.curve.forEach((p) => add("circle", { cx: mapX(p.iter), cy: mapY(p.expl), r: 3.2, fill: col }));
+        };
+        drawSeries(vanRep, cVan);
+        drawSeries(plusRep, cPlus);
+
+        add("text", { x: padL, y: 235, fill: cMuted, "font-size": 9.5, "font-family": "monospace" }, "10 iters");
+        add("text", { x: padL + W, y: 235, fill: cMuted, "font-size": 9.5, "text-anchor": "end", "font-family": "monospace" }, `${plusRep.iterations} iters`);
+        add("text", { x: padL + W, y: 46, fill: cVan, "font-size": 10, "text-anchor": "end", "font-weight": 700 }, `Vanilla CFR: ${vanRep.exploitability.toFixed(5)}`);
+        add("text", { x: padL + W, y: 62, fill: cPlus, "font-size": 10, "text-anchor": "end", "font-weight": 700 }, `CFR+: ${plusRep.exploitability.toFixed(6)}`);
+      }
+
+      function drawConvergenceCharts() {
+        const by = (g, a) => DATA.benchmarks.find((x) => x.game === g && x.algorithm === a);
+        drawLogCurve("svg-conv-leduc", "Leduc Hold'em (288 InfoSets) — Log10 Exploitability", by("Leduc Hold'em", "Vanilla_CFR"), by("Leduc Hold'em", "CFR+"));
+        drawLogCurve("svg-conv-kuhn", "Kuhn Poker (12 InfoSets) — Log10 Exploitability", by("Kuhn Poker", "Vanilla_CFR"), by("Kuhn Poker", "CFR+"));
+      }
+
+      function renderStrategyTable() {
+        const g = document.getElementById("sel-exp-game").value;
+        const q = (document.getElementById("inp-filter").value || "").trim().toLowerCase();
+        const map = DATA.strategies[g] || {};
+        const colors = ["#ef4444", "#38bdf8", "#22c55e"];
+        const rows = Object.entries(map)
+          .filter(([k]) => !q || k.toLowerCase().includes(q))
+          .slice(0, 120)
+          .map(([k, v]) => {
+            const txt = v.a.map((lbl, i) => `${lbl}: <strong>${(v.p[i] * 100).toFixed(1)}%</strong>`).join(" &bull; ");
+            const segs = v.p.map((p, i) => `<div style="width:${(p * 100).toFixed(1)}%;background:${colors[i % 3]};"></div>`).join("");
+            return `<tr><td><code>${k}</code></td><td class="small">${txt}</td><td><div class="bar-bg">${segs}</div></td></tr>`;
+          });
+        document.getElementById("tb-strats").innerHTML = rows.join("") || `<tr><td colspan="3" class="muted">No matching information sets.</td></tr>`;
+      }
+
+      document.getElementById("sel-exp-game").addEventListener("change", renderStrategyTable);
+      document.getElementById("inp-filter").addEventListener("input", renderStrategyTable);
+
+      renderBenchmarksTable();
+      renderStrategyTable();
+      dealNewHand();
+    })();
+  </script>
+</body>
+</html>
