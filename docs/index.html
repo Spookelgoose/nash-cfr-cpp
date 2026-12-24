@@ -69,6 +69,13 @@
     .bar-bg { width: 100%; height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; display: flex; border: 1px solid var(--border); }
     input[type="text"], select { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 0.86rem; }
     .callout { border-left: 3px solid var(--accent); background: rgba(56, 189, 248, 0.10); padding: 12px 14px; border-radius: 0 9px 9px 0; font-size: 0.88rem; margin-top: 10px; }
+    .guide-box { background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+    .guide-box summary { cursor: pointer; font-weight: 700; font-size: 0.9rem; color: var(--accent); list-style: none; }
+    .guide-box summary::before { content: "▸ "; }
+    .guide-box[open] summary::before { content: "▾ "; }
+    .guide-body { margin-top: 8px; font-size: 0.86rem; line-height: 1.55; }
+    .guide-body ul, .guide-body ol { margin: 6px 0; padding-left: 20px; }
+    .guide-body li { margin: 4px 0; }
     @media (max-width: 860px) {
       .topbar { position: static; }
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -105,6 +112,18 @@
 
     <!-- TAB 1: PLAY VS NASH AI -->
     <section id="tab-play">
+      <details class="guide-box" open>
+        <summary>First Time Playing? 30-Second Rules &amp; How to Train (Don't Randomly Click!)</summary>
+        <div class="guide-body">
+          <ol>
+            <li><strong>Start with <code>Kuhn Poker</code> first (switch the dropdown below — only 3 cards: <code>J &lt; Q &lt; K</code>!):</strong> Both players ante 1 chip, then take turns checking or betting 1 chip. Highest card wins at showdown. <em>Core lesson:</em> With <strong>K</strong> bet for value; with <strong>Q</strong> act as a bluff-catcher (check, and call ~1/3 of bets); with <strong>J</strong> you cannot win at showdown so <strong>bluff</strong> at ~1/3 of your King bets!</li>
+            <li><strong>Level up to <code>Leduc Hold'em</code> (6 cards: <code>J, J, Q, Q, K, K</code>):</strong> Two betting rounds — Street 1 (bet size 2) with 1 private card, then 1 <strong>Public Board</strong> card flips for Street 2 (bet size 4). <strong>Matching the board card makes a Pair (beats any high card)!</strong></li>
+            <li><strong>Try <code>Bridge Finesse Signaling</code>:</strong> Classic SIG card-deception problem (<code>A-K-J</code> missing <code>Q-10</code>). Learn why defenders must sometimes false-card the <code>10</code> from <code>10-x</code> and why declarer updates odds via <em>Restricted Choice</em>.</li>
+          </ol>
+          <p class="muted small" style="margin:6px 0 0;"><strong>How to actually train:</strong> Before clicking an action, ask yourself <em>"Is my hand Value, Bluff-Catcher, or Bluff?"</em> — then click and read the <strong>GTO Coach panel on the right</strong> to see exact C++20 Nash frequencies (if your action was <code>0%</code> in Nash, pause 5 seconds and figure out why!).</p>
+        </div>
+      </details>
+
       <div class="two-col">
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
